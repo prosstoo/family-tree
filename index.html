@@ -141,8 +141,16 @@ label.field{display:block;font-size:13px;font-weight:600;margin:11px 0}label.fie
 #locked svg{width:48px;height:48px;color:var(--pine)}
 #locked p{line-height:1.55;font-size:16px}
 body:has(#locked)>:not(#locked){visibility:hidden}
+@media(max-width:420px){
+ #history{width:calc(100% - 16px);max-width:342px;justify-content:space-evenly}
+ #history .vline,#history #routes i{display:none}
+ #history button{padding:4px 5px}
+ #history button.icon,#history #tidy{min-width:40px}
+ #history #grab,#history #routes{font-size:13px}
+}
+@media(max-width:360px){#history button{padding:3px}#history #grab,#history #routes{font-size:12px}}
 </style></head><body>
-<div id="locked" role="status"><section><svg viewBox="0 0 48 48" stroke="currentColor" fill="none" stroke-width="2.5"><rect x="14" y="6" width="20" height="14" rx="4"/><path d="M24 20v7M11 33v-6h26v6"/><rect x="4" y="33" width="14" height="10" rx="3"/><rect x="30" y="33" width="14" height="10" rx="3"/></svg><h2>Семейное древо</h2><p id="notice">Откройте JSON с телефона или создайте новое дерево. Данные останутся в этом браузере.</p>
+<div id="locked" role="status"><section><svg viewBox="0 0 48 48" stroke="currentColor" fill="none" stroke-width="2.5"><rect x="14" y="6" width="20" height="14" rx="4"/><path d="M24 20v7M11 33v-6h26v6"/><rect x="4" y="33" width="14" height="10" rx="3"/><rect x="30" y="33" width="14" height="10" rx="3"/></svg><h2>Семейное древо</h2><p id="notice">Для семейного древа откройте полную ссылку со знаком #. Также можно выбрать файл JSON или создать новое дерево.</p>
 <div style="display:grid;gap:12px;margin-top:22px"><button class="primary" id="openLocal">Открыть файл JSON</button><button class="outline" id="resumeLocal" hidden>Продолжить работу</button><button class="outline" id="newLocal">Начать новое древо</button></div><input id="chooseLocal" hidden type="file" accept=".json,application/json"></section></div>
 <header><button class="mobile icon" id="toggle" aria-label="Список людей" data-i="people"></button>
 <div class="logo"><svg viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M18 29V13m0 12L9 16m9 6 9-9M12 30h12"/><g fill="#e1edce" stroke="none"><path d="M18 15Q10 10 18 3Q26 10 18 15M13 21Q3 21 4 11Q14 11 13 21M23 18Q22 8 32 8Q33 18 23 18M22 26Q22 19 31 19Q30 27 22 26"/></g></svg></div>
@@ -631,7 +639,7 @@ $('#saveFile').onclick=async()=>{
 function download(name,text,type){let blob=new Blob([text],{type}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),30000)}
 function saveCopy(){
  let doc=document.documentElement.cloneNode(true);
- doc.querySelector('script[src="local.js"]')?.remove();
+ doc.querySelector('script[src="local.js"],script[src="unlock.js"]')?.remove();
  doc.querySelector('.sidefoot a').href='about:blank';
  for(let id of ['panel','list','cards','wires','status','toast'])doc.querySelector('#'+id).replaceChildren();
  for(let id of ['panel','toast','menu'])doc.querySelector('#'+id).hidden=true;
@@ -683,7 +691,14 @@ setGrab(false);render();persist();if(smallScreen())goHome();else fit();
 if(document.getElementById('data').textContent) {document.getElementById('locked')?.remove();startApp(null);}
 else {
  const loader=document.createElement('script');
- loader.src='local.js';
+ if(location.hash){
+  document.querySelector('#locked section div').hidden=true;
+  document.getElementById('notice').textContent='Открываем семейное древо…';
+  loader.src='unlock.js';
+ }else {
+  window.addEventListener('hashchange',()=>location.reload());
+  loader.src='local.js';
+ }
  loader.onerror=()=>document.getElementById('notice').textContent='Ошибка загрузки. Проверьте подключение и обновите страницу.';
  document.body.appendChild(loader);
 }

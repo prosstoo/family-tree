@@ -14,6 +14,7 @@ function launch(tree,create=false) {
 }
 let savedTree;
 try {savedTree=JSON.parse(localStorage.getItem('family-map-standalone'))} catch{}
+if(!savedTree?.people?.length)savedTree=null;
 byId('resumeLocal').hidden=!savedTree;
 byId('resumeLocal').onclick=()=>launch(savedTree,!savedTree.people.length);
 const replace=()=>!savedTree||confirm('Заменить сохранённое в этом браузере дерево?');

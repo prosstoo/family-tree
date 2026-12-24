@@ -1,6 +1,8 @@
 *
 !index.html
 !local.js
+!unlock.js
+!family.bin
 !.nojekyll
 !.gitignore
 !README.md
