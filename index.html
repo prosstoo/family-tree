@@ -170,6 +170,21 @@ body:has(#locked)>:not(#locked){visibility:hidden}
 #panel .row>div{min-width:0}
 @media(max-width:850px),(pointer:coarse){#panel .resRow button,#panel [data-degree]{min-width:44px;min-height:44px}}
 @media(max-height:460px){#panel #personform>.actions,#panel #degreeForm>.actions,#panel .title{position:static}}
+.card{display:grid;grid-template-columns:66px minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;gap:3px 7px;padding:5px 9px 14px;align-items:center}
+.card .portrait{display:grid;justify-items:center;gap:3px;min-width:0}
+.card .portrait .av{width:40px;height:40px}
+.card .portrait .meta{font-size:11px;line-height:14px;font-weight:550;white-space:nowrap;max-width:70px;overflow:hidden;text-overflow:ellipsis;color:#526960;font-variant-numeric:tabular-nums}
+.card .meta:empty,.card .name span:empty{display:none}
+.card .name{width:100%;font-size:14px;line-height:16px}
+.card .name b{font-size:15px;line-height:18px}
+.card .name .maiden{font-size:13px;font-weight:500;line-height:15px}
+.card .kin{grid-column:1/-1;min-width:0;text-align:center;line-height:14px;font-size:12px;font-weight:650;color:#236452;white-space:normal;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;max-height:28px;overflow:hidden}
+.card.possible .kin,.card.possible .meta{color:#4b5663}
+.card.root:not(.possible) .kin,.card.root:not(.possible) .meta{color:#ddf0e5}
+.card.possible:after{right:-6px;top:-6px;border:1px solid #aeb8bf}
+#nameHistory{padding:0;margin:0;border:0;min-width:0}
+#nameHistory .field:first-child{margin-top:0}
+#nameHistory .muted{margin-bottom:10px}
 </style></head><body>
 <div id="locked" role="status"><section><svg viewBox="0 0 48 48" stroke="currentColor" fill="none" stroke-width="2.5"><rect x="14" y="6" width="20" height="14" rx="4"/><path d="M24 20v7M11 33v-6h26v6"/><rect x="4" y="33" width="14" height="10" rx="3"/><rect x="30" y="33" width="14" height="10" rx="3"/></svg><h2>Семейное древо</h2><p id="notice">Для семейного древа откройте полную ссылку со знаком #. Также можно выбрать файл JSON или создать новое дерево.</p>
 <div style="display:grid;gap:12px;margin-top:22px"><button class="primary" id="openLocal">Открыть файл JSON</button><button class="outline" id="resumeLocal" hidden>Продолжить работу</button><button class="outline" id="newLocal">Начать новое древо</button></div><input id="chooseLocal" hidden type="file" accept=".json,application/json"></section></div>
@@ -184,7 +199,7 @@ body:has(#locked)>:not(#locked){visibility:hidden}
 <div id="shell"><aside><div class="sideHead"><div class="row"><h2>Люди</h2><span id="count" class="badge"></span><div class="spacer"></div><button id="hide" class="icon mobile" data-i="close"></button></div><div class="search"><i data-i="search"></i><input id="query" type="search" placeholder="Имя, место, работа" aria-label="Поиск по имени, фамилии, месту и работе"></div><div id="filters"><button data-view="all">Все</button><button data-view="family">Семья</button><button data-view="guess">Версии</button></div><div id="legend">Серые карточки требуют проверки</div></div><div id="list"></div>
 <div class="sidefoot"><a class="btn" href="about:blank" target="_blank" rel="noopener"><i data-i="book"></i>Материалы поиска<i data-i="out"></i></a></div></aside>
 <main id="canvas"><div id="world"><svg id="wires"></svg><div id="cards"></div></div>
-<div class="float" id="history"><button class="icon" title="Отменить (Ctrl+Z)" id="undo" data-i="undo"></button><button class="icon" title="Повторить (Ctrl+Y)" id="redo" data-i="redo"></button><span class="vline"></span><button id="grab" class="mobile" aria-pressed="false" title="Перетаскивать карточки">Двигать</button><button id="tidy" aria-label="Выровнять по поколениям" title="Расположить по поколениям и сбросить изгибы"><i data-i="tree"></i>Выровнять</button><button id="routes" title="Показать точки изгиба" aria-pressed="false"><i data-i="link"></i>Связи</button></div>
+<div class="float" id="history"><button class="icon" title="Отменить (Ctrl+Z)" id="undo" data-i="undo"></button><button class="icon" title="Повторить (Ctrl+Y)" id="redo" data-i="redo"></button><span class="vline"></span><button id="grab" class="mobile" aria-pressed="false" title="Перетаскивать карточки">Двигать</button><button id="tidy" aria-label="Выровнять по поколениям" title="Сгруппировать по семьям и поколениям, сбросить изгибы"><i data-i="tree"></i>Выровнять</button><button id="routes" title="Показать точки изгиба" aria-pressed="false"><i data-i="link"></i>Связи</button></div>
 <div class="float" id="wireMenu" hidden><span id="routeName"></span><button id="wireDegree" class="outline" hidden>Родство</button><button id="removePin">Убрать точку</button><button id="resetEdge">Сбросить изгибы</button><button class="primary" id="wireDone">Готово</button></div>
 <div id="tip">Тяните карточки и линии · Нажмите + для родства</div>
 <div class="float" id="zoom"><button class="icon mobile" id="homeView" aria-label="В центр к выбранному человеку" title="К выбранному человеку" data-i="locate"></button><button class="icon" id="minus" title="Отдалить" data-i="minus"></button><button id="pct" title="Масштаб 100%"></button><button class="icon" id="plus" title="Приблизить" data-i="plus"></button><span class="vline"></span><button class="icon" id="fit" title="Показать всё дерево" data-i="fit"></button><button class="icon" title="Справка" id="tips" data-i="help"></button></div>
@@ -254,11 +269,30 @@ function hintFor(p){
  if(!Array.isArray(h)||h.length!==3||!['mid','last'].includes(h[0])||!h.every(s=>typeof s==='string')||p[h[0]]===h[1])return null;
  return h
 }
+function maidenOf(p){
+ return p.sex==='F'?(p.maiden||'').trim():''
+}
+function mainLast(p){
+ const maiden=maidenOf(p);
+ if(!maiden)return surname(p);
+ const distinct=s=>s&&s.trim().localeCompare(maiden,'ru',{sensitivity:'base'})!==0;
+ return [p.last,p.married].find(distinct)||''
+}
+function labelLast(p){
+ const maiden=maidenOf(p);
+ return [mainLast(p),maiden?'('+maiden+')':''].filter(Boolean).join(' ')
+}
+function labelFull(p){return [labelLast(p),p.first,p.mid].filter(Boolean).join(' ')}
+function labelShort(p){return [p.first,labelLast(p)].filter(Boolean).join(' ')||p.mid}
 function displayName(p){
- let h=showMode==='family'?null:hintFor(p);
- let last=h?.[0]==='last'&&!surname(p)?'<em class="inferred">'+esc(h[1])+'?</em>':esc(surname(p));
- let mid=h?.[0]==='mid'&&!p.mid?'<em class="inferred">'+esc(h[1])+'?</em>':esc(p.mid);
- return '<b>'+(last||esc(p.first)||mid)+'</b><span>'+(last?esc(p.first):'')+'</span><span>'+(p.first||last?mid:'')+'</span>'
+ const h=showMode==='family'?null:hintFor(p);
+ const maiden=maidenOf(p),main=mainLast(p);
+ const last=h?.[0]==='last'&&!surname(p)?'<em class="inferred">'+esc(h[1])+'?</em>':esc(main);
+ const mid=h?.[0]==='mid'&&!p.mid?'<em class="inferred">'+esc(h[1])+'?</em>':esc(p.mid);
+ const birth=maiden?'('+esc(maiden)+')':'';
+ return '<b>'+(last||birth||esc(p.first)||mid)+'</b>'+
+  (last&&birth?'<span class="maiden">'+birth+'</span>':'')+
+  '<span>'+(last||birth?esc(p.first):'')+'</span><span>'+(p.first||last||birth?mid:'')+'</span>'
 }
 function suggestedLinks(p){
  if(showMode==='family')return '';
@@ -300,10 +334,10 @@ function avatar(p,cls=''){let c=palette[(Number(p.color)||0)%6]||palette[0];retu
 const parents=id=>db.edges.filter(e=>e.kind==='parent'&&e.b===id).map(e=>e.a),children=id=>db.edges.filter(e=>e.kind==='parent'&&e.a===id).map(e=>e.b);
 const direct=(a,b)=>db.edges.find(e=>(e.a===a&&e.b===b)||(e.a===b&&e.b===a));
 function shared(a,b){return parents(a).filter(x=>parents(b).includes(x)&&!uncertain(direct(x,a))&&!uncertain(direct(x,b)))}
-function surname(p){return p.last||p.married||p.maiden||''}
+function surname(p){return p.last||(p.sex==='F'&&(p.married||p.maiden))||''}
 function upgradeDetails(tree){
  for(const p of tree.people){
-  if(p.maiden===undefined&&p.last&&p.note===p.last+' — девичья фамилия.')p.maiden=p.last;
+  if(p.sex==='F'&&p.maiden===undefined&&p.last&&p.note===p.last+' — девичья фамилия.')p.maiden=p.last;
   if(p.residences===undefined&&p.place&&p.note==='Город проживания. Место рождения требует проверки.'){
    p.residences=[p.place];p.place=''
   }
@@ -409,10 +443,30 @@ function goHome(){let p=focusPerson();if(!p)return fit();z=Math.min(1,(canvas.cl
 const wireMenu=$('#wireMenu');
 function autoRoute(e){
  const p=get(e.a),q=get(e.b),x=p.x+W/2,u=q.x+W/2,y=p.y+H,v=q.y;
+ if(e.kind==='parent'&&v-y>=96&&v-y<=135){
+  const above=parents(e.b).filter(id=>edgeShown(direct(id,e.b))).map(get);
+  const two=above.length===2&&above.every(t=>t.y===p.y)&&Math.abs(above[0].x-above[1].x)<=W+60;
+  if(two||above.length===1){
+   const joint=two?(above[0].x+above[1].x+W)/2:x;
+   const kids=children(p.id).filter(id=>{
+    const ps=parents(id).filter(other=>edgeShown(direct(other,id)));
+    return get(id).y===v&&ps.length===above.length&&above.every(t=>ps.includes(t.id))
+   });
+   const centers=[u,...kids.map(id=>get(id).x+W/2)];
+   const childMid=(Math.min(...centers)+Math.max(...centers))/2;
+   const rail=v-(childMid>=joint?46:24);
+   const pts=two?[[x,y],[x,y+39],[joint,y+39]]:[[x,y]];
+   return [...pts,[joint,rail],[u,rail],[u,v]]
+  }
+ }
  if(e.kind==='parent'&&v>=y+34){
   const maxY=Math.max(...parents(e.b).map(id=>get(id).y+H));
   const mid=(v+(v>=maxY+34?maxY:y))/2+3;
   return [[x,y],[x,mid],[u,mid],[u,v]]
+ }
+ if(e.kind!=='parent'&&p.y===q.y&&db.people.some(t=>t.y===p.y&&t.x>Math.min(p.x,q.x)&&t.x<Math.max(p.x,q.x)&&shown(t))){
+  const sign=Math.sign(u-x),from=x+sign*W/2,to=u-sign*W/2,at=p.y+H/2;
+  return [[from,at],[from+sign*14,at],[from+sign*14,p.y-17],[to-sign*14,p.y-17],[to-sign*14,at],[to,at]]
  }
  if(Math.abs(x-u)>W+12&&(e.kind!=='sib'||Math.abs(p.y-q.y)<60)){
   let sign=Math.sign(u-x),m=(x+u)/2;
@@ -521,7 +575,52 @@ function makeKin(){
   const edge=direct(root.id,id),n=degreeOf(edge),q=persons.get(id);
   record(id,describeKin(n,n,q.sex==='F'),uncertain(edge),uncertain(edge)?100:0)
  }
+ // Complete paths through a co-parent or an in-law, without assuming a marriage.
+ const links=new Map();
+ for(const edge of visibleEdges()){
+  const {a,b}=edge;
+  add(links,a,{id:b,edge});add(links,b,{id:a,edge})
+ }
+ const known=new Set(map.keys());
+ const frontier=[...known].sort((a,b)=>map.get(a).cost-map.get(b).cost);
+ for(const id of frontier){
+  const via=map.get(id);
+  for(const {id:other,edge} of links.get(id)||[]){
+   if(known.has(other))continue;
+   const earlier=map.get(other),maybe=via.maybe||uncertain(edge);
+   if(earlier&&(!earlier.maybe||maybe))continue;
+   const female=persons.get(other).sex==='F';
+   const goesDown=edge.kind==='parent'&&edge.a===id;
+   const extend=via.tail&&edge.kind!=='pair'&&(goesDown||!via.tail.d);
+   const chain=extend?via.tail.chain:kinGenitive(via.label);
+   let term,tail;
+   if(edge.kind==='pair')term=female?'Жена':'Муж';
+   else{
+    const degree=edge.kind==='sib'?degreeOf(edge):0;
+    const u=(extend?via.tail.u:0)+(degree||Number(!goesDown));
+    const d=(extend?via.tail.d:0)+(degree||Number(goesDown));
+    term=describeKin(u,d,female);
+    tail={u,d,chain}
+   }
+   const label=chain?term+' '+chain:'Через родственника · '+short(persons.get(id));
+   map.set(other,{label,maybe,cost:via.cost+1,tail});
+   frontier.push(other)
+  }
+ }
  return map
+}
+function kinGenitive(label){
+ const cases={мать:'матери',отец:'отца',сын:'сына',дочь:'дочери',сестра:'сестры',брат:'брата',
+  муж:'мужа',жена:'жены',супруг:'мужа',супруга:'жены',бабушка:'бабушки',дедушка:'дедушки',
+  внук:'внука',внучка:'внучки',тётя:'тёти',дядя:'дяди',племянник:'племянника',племянница:'племянницы',
+  невестка:'невестки',зять:'зятя',тёща:'тёщи',тесть:'тестя',свёкор:'свёкра',свекровь:'свекрови'};
+ const parts=label.toLowerCase().split(' ');
+ let adj='';
+ if(/родн(ый|ая)$/.test(parts[0]))adj=parts.shift().replace(/ый$/,'ого').replace(/ая$/,'ой')+' ';
+ const word=parts.shift()||'',prefix=word.match(/^(?:пра)+/)?.[0]||'';
+ const noun=cases[word.slice(prefix.length)];
+ if(!noun||label.includes('·'))return '';
+ return [adj+prefix+noun,...parts].join(' ')
 }
 let kinMap=new Map();
 function kinLabel(p){
@@ -531,10 +630,10 @@ function kinLabel(p){
 }
 function viewpoint(){
  let p=focusPerson();kinMap=makeKin();
- let opt=q=>'<option value="'+q.id+'">'+esc(short(q)+(q.mid?' · '+q.mid:'')+(q.possible?' · ? '+(q.role||'версия'):''))+'</option>';
+ let opt=q=>'<option value="'+q.id+'">'+esc(labelShort(q)+(q.mid?' · '+q.mid:'')+(q.possible?' · ? '+(q.role||'версия'):''))+'</option>';
  $('#focus').innerHTML='<optgroup label="Семья">'+regular().map(opt).join('')+'</optgroup>'+(showMode==='family'?'':'<optgroup label="Версии">'+db.people.filter(t=>t.possible).map(opt).join('')+'</optgroup>');
  $('#focus').value=p?.id||'';$('#focus').disabled=!p;$('#backRoot').disabled=!get(db.root)||p?.id===db.root;
- $('#focus').title=p?full(p):'Выберите человека'
+ $('#focus').title=p?labelFull(p):'Выберите человека'
 }
 function chooseFocus(id){
  const p=get(id);if(!p)return;
@@ -549,9 +648,9 @@ function list(){
  $('#count').textContent=showMode==='guess'?num:showMode==='family'?total-num:total;
  document.querySelectorAll('#filters button').forEach(t=>{let v=t.dataset.view;t.setAttribute('aria-pressed',String(showMode===v));t.textContent=v==='all'?'Все':v==='family'?'Семья '+(total-num):'Версии '+versions});
  $('#legend').textContent=showMode==='family'?'Версии скрыты':showMode==='guess'?'Версии родства и написания имён':'Пунктир и знак вопроса — версии';let s='',v=$('#query').value.toLowerCase().trim().replaceAll('ё','е');
- for(let g of [...groups().map(g=>g.filter(p=>!p.possible)),db.people.filter(p=>p.possible)]){let match=g.filter(p=>shown(p)&&(showMode!=='guess'||p.possible)&&(full(p)+' '+p.first+' '+p.last+' '+p.place+' '+p.role+' '+[p.maiden,p.married,p.birthPlace,p.work,...(p.residences||[])].join(' ')).toLowerCase().replaceAll('ё','е').includes(v));if(!match.length)continue;
+ for(let g of [...groups().map(g=>g.filter(p=>!p.possible)),db.people.filter(p=>p.possible)]){let match=g.filter(p=>shown(p)&&(showMode!=='guess'||p.possible)&&(full(p)+' '+p.first+' '+p.last+' '+p.place+' '+p.role+' '+[maidenOf(p),p.sex==='F'?p.married:'',p.birthPlace,p.work,...(p.residences||[])].join(' ')).toLowerCase().replaceAll('ё','е').includes(v));if(!match.length)continue;
  let title=g[0]?.possible?'Требуют проверки':g.some(p=>p.id===db.root)?'Основная ветвь':g.length>1?'Отдельная ветвь':'Без связей';
- s+='<div class="cap">'+title+'</div>'+match.map(p=>'<button class="person '+(p.possible?'possible ':'')+(p.id===focusPerson()?.id?'self ':'')+(p.id===sel?'active':'')+'" data-id="'+p.id+'" title="'+esc(full(p))+'">'+avatar(p)+'<span><b>'+esc(short(p))+'</b><small>'+esc(p.possible&&showMode==='guess'?p.role||kinLabel(p):kinLabel(p))+'</small></span></button>').join('')}
+ s+='<div class="cap">'+title+'</div>'+match.map(p=>'<button class="person '+(p.possible?'possible ':'')+(p.id===focusPerson()?.id?'self ':'')+(p.id===sel?'active':'')+'" data-id="'+p.id+'" title="'+esc(labelFull(p))+'">'+avatar(p)+'<span><b>'+esc(labelShort(p))+'</b><small>'+esc(p.possible&&showMode==='guess'?p.role||kinLabel(p):kinLabel(p))+'</small></span></button>').join('')}
  if(showMode==='guess'){
  let links=db.edges.filter(e=>e.tentative).map(e=>[e.b,short(get(e.a))+' → '+short(get(e.b))]);
  let names=db.people.filter(hintFor).map(p=>[p.id,short(p)+' · '+hintFor(p)[1]+'?']);
@@ -613,9 +712,19 @@ function pullWire(d,e){
  d.wire.bends[d.pin]=[Math.round((x-panX)/z-u),Math.round((y-panY)/z-v)];
  wires()
 }
+function cardHtml(p){
+ const kin=kinLabel(p),title=esc(labelFull(p)+' · '+kin);
+ const date=p.died?[p.born.slice(-4),p.died.slice(-4)].filter(Boolean).join(' – '):p.born;
+ const clue=showMode!=='family'&&!p.possible&&(hintFor(p)||db.edges.some(e=>e.tentative&&(e.a===p.id||e.b===p.id)));
+ return '<div class="card '+(p.possible?'possible ':'')+(focusPerson()?.id===p.id?'root ':'')+(sel===p.id?'sel':'')+'" id="card-'+p.id+'" data-id="'+p.id+'" tabindex="0" role="group" aria-label="'+title+'" style="left:'+p.x+'px;top:'+p.y+'px" title="'+title+'">'+
+  '<div class="portrait">'+avatar(p)+'<span class="meta">'+esc(date)+'</span></div>'+
+  '<div class="name">'+displayName(p)+'</div><div class="kin">'+esc(kin)+'</div>'+
+  (clue?'<span class="clue" title="Откройте карточку, чтобы проверить версию">?</span>':'')+
+  '<button class="add" title="Добавить родственника" aria-label="Добавить родственника для '+esc(labelFull(p))+'">'+icon('plus')+'</button></div>'
+}
 function render(){
  viewpoint();$('#undo').disabled=!back.length;$('#redo').disabled=!forward.length;list();wires();
- $('#cards').innerHTML=db.people.filter(shown).map(p=>'<div class="card '+(p.possible?'possible ':'')+(focusPerson()?.id===p.id?'root ':'')+(sel===p.id?'sel':'')+'" id="card-'+p.id+'" data-id="'+p.id+'" tabindex="0" role="group" aria-label="'+esc(full(p))+'" style="left:'+p.x+'px;top:'+p.y+'px" title="'+esc(full(p))+'">'+avatar(p)+'<div class="name">'+displayName(p)+'<span class="meta">'+esc(p.died?[p.born.slice(-4),p.died.slice(-4)].filter(Boolean).join(' – '):p.born)+'</span></div>'+(showMode!=='family'&&!p.possible&&(hintFor(p)||db.edges.some(e=>e.tentative&&(e.a===p.id||e.b===p.id)))?'<span class="clue" title="Откройте карточку, чтобы проверить версию">?</span>':'')+'<button class="add" title="Добавить родственника" aria-label="Добавить родственника для '+esc(full(p))+'">'+icon('plus')+'</button></div>').join('')
+ $('#cards').innerHTML=db.people.filter(shown).map(cardHtml).join('')
 }
 function move(){world.style.transform='translate('+panX+'px,'+panY+'px) scale('+z+')';canvas.style.backgroundPosition=panX+'px '+panY+'px';$('#pct').textContent=Math.round(z*100)+'%';if(edgeMode||activeEdge)wires()}
 function point(e){let r=canvas.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top]}
@@ -637,13 +746,171 @@ function fit(){let a=db.people.filter(shown);if(!a.length){panX=panY=0;z=1;move(
 }
 function place(x,y,except){for(let i=0;i<8000;i++){let xx=x+Math.ceil(i/2)*(i%2?1:-1)*260;if(!db.people.some(p=>p.id!==except&&Math.abs(xx-p.x)<W+18&&Math.abs(y-p.y)<H+34))return {x:Math.round(xx),y:Math.round(y)}}return{x,y}}
 function arrange(){
- for(let e of db.edges)delete e.bends;activeEdge=null;edgeMode=false;
- let gs=groups(),offset=0;
- for(let g of gs){let depth=new Map(),layers={};function level(id){if(!depth.has(id))depth.set(id,Math.max(0,...parents(id).map(a=>level(a)+1)));return depth.get(id)}
- for(let p of g)(layers[level(p.id)]??=[]).push(p);
- let wide=Math.max(...Object.values(layers).map(row=>row.length));
- for(let [i,row] of Object.entries(layers))row.sort((a,b)=>a.x-b.x).forEach((p,j)=>{p.x=offset+((wide-row.length)/2+j)*260;p.y=+i*201});
- offset+=wide*260+60}
+ // One rank per generation. Partners, siblings and co-parents share a rank
+ // unless that would contradict the parent graph.
+ const people=new Map(db.people.map(p=>[p.id,p]));
+ const childrenOf=new Map(),parentsOf=new Map(),edgesOf=new Map(),partners=[],siblings=[];
+ const add=(m,key,val)=>{if(!m.has(key))m.set(key,[]);m.get(key).push(val)};
+ for(const e of db.edges){
+  delete e.bends;
+  add(edgesOf,e.a,e.b);add(edgesOf,e.b,e.a);
+  if(e.kind==='parent'){add(childrenOf,e.a,e.b);add(parentsOf,e.b,e.a)}
+  else (e.kind==='pair'?partners:siblings).push([e.a,e.b])
+ }
+ for(const ids of parentsOf.values())if(ids.length===2)partners.push(ids);
+ activeEdge=null;edgeMode=false;chosenPin=-1;
+ const ids=[...people.keys()];
+ function combine(pairs){
+  const head=new Map(ids.map(id=>[id,id]));
+  function find(id){
+   while(head.get(id)!==id){head.set(id,head.get(head.get(id)));id=head.get(id)}
+   return id
+  }
+  for(const [a,b] of pairs)head.set(find(b),find(a));
+  return new Map(ids.map(id=>[id,find(id)]))
+ }
+ function rankWith(pairs){
+  const key=combine(pairs),below=new Map(),incoming=new Map(),level=new Map();
+  for(const k of key.values()){level.set(k,0);incoming.set(k,0)}
+  for(const [a,kids] of childrenOf)for(const b of kids){
+   add(below,key.get(a),key.get(b));incoming.set(key.get(b),incoming.get(key.get(b))+1)
+  }
+  const queue=[...incoming.keys()].filter(k=>!incoming.get(k));
+  for(const k of queue)for(const next of below.get(k)||[]){
+   level.set(next,Math.max(level.get(next),level.get(k)+1));
+   incoming.set(next,incoming.get(next)-1);
+   if(!incoming.get(next))queue.push(next)
+  }
+  return queue.length===level.size?new Map(ids.map(id=>[id,level.get(key.get(id))])):null
+ }
+ function balancedRanks(){
+  const levels=new Map();
+  for(const start of ids)if(!levels.has(start)){
+   const queue=[start];levels.set(start,0);let min=0;
+   for(const id of queue){
+    for(const next of edgesOf.get(id)||[]){
+     const delta=childrenOf.get(id)?.includes(next)?1:parentsOf.get(id)?.includes(next)?-1:0;
+     const target=levels.get(id)+delta;
+     if(levels.has(next)){if(levels.get(next)!==target)return null;continue}
+     levels.set(next,target);min=Math.min(min,target);queue.push(next)
+    }
+   }
+   for(const id of queue)levels.set(id,levels.get(id)-min)
+  }
+  return levels
+ }
+ const rank=balancedRanks()||rankWith([...partners,...siblings])||rankWith(partners)||rankWith([]);
+ const unit=combine(partners.filter(([a,b])=>rank.get(a)===rank.get(b)));
+ const seen=new Set(),families=[];
+ for(const start of ids)if(!seen.has(start)){
+  const nodes=[start];seen.add(start);
+  for(const id of nodes)for(const next of edgesOf.get(id)||[])if(!seen.has(next)){seen.add(next);nodes.push(next)}
+  families.push(nodes)
+ }
+ families.sort((a,b)=>Number(b.includes(db.root))-Number(a.includes(db.root))||b.length-a.length);
+ const step=W+32,gap=W+50,mean=arr=>arr.reduce((s,n)=>s+n,0)/arr.length;
+ const root=people.get(db.root)||db.people[0],anchor=root&&[root.x,root.y];
+ let left=0;
+ for(const nodes of families){
+  const rows=[],units=new Map(),locations=new Map();
+  for(const id of nodes){
+   const key=unit.get(id);
+   if(!units.has(key)){
+    const block={members:[],links:[],x:0};
+    units.set(key,block);
+    (rows[rank.get(id)]??=[]).push(block)
+   }
+   units.get(key).members.push(people.get(id))
+  }
+  for(const block of units.values()){
+   block.members.sort((a,b)=>a.x-b.x||a.id.localeCompare(b.id));
+   block.half=(block.members.length-1)*step/2;
+   block.x=mean(block.members.map(p=>p.x));
+   block.members.forEach((p,i)=>locations.set(p.id,{block,dx:i*step-block.half}))
+  }
+  // Each set of parents and their children share a central trunk.
+  const descendantSets=new Map();
+  for(const id of nodes){
+   const above=parentsOf.get(id);
+   if(above?.length)add(descendantSets,[...above].sort().join(','),id)
+  }
+  const pos=id=>{const t=locations.get(id);return t.block.x+t.dx};
+  for(const kids of descendantSets.values()){
+   const above=parentsOf.get(kids[0]);
+   const center=group=>{const xs=group.map(pos);return (Math.min(...xs)+Math.max(...xs))/2};
+   for(const [group,other] of [[above,kids],[kids,above]]){
+    const members=new Set(group.map(id=>locations.get(id).block));
+    for(const block of members)block.links.push(()=>block.x+center(other)-center(group))
+   }
+  }
+  // Project desired centres onto a row with a minimum gap between family blocks.
+  function pack(row,want){
+   const pools=[];let offset=0;
+   for(let i=0;i<row.length;i++){
+    const block=row[i];
+    if(i)offset+=row[i-1].half+gap+block.half;
+    block.offset=offset;
+    pools.push({start:i,count:1,total:want(block)-offset});
+    while(pools.length>1){
+     const a=pools.at(-2),b=pools.at(-1);
+     if(a.total/a.count<=b.total/b.count)break;
+     a.count+=b.count;a.total+=b.total;pools.pop()
+    }
+   }
+   for(const pool of pools)for(let i=pool.start;i<pool.start+pool.count;i++)row[i].x=row[i].offset+pool.total/pool.count
+  }
+  const levels=rows.filter(Boolean),reverse=[...levels].reverse();
+  // Keep the two sides of each couple together, even when one side
+  // has many more generations recorded than the other.
+  const origin=locations.get(nodes.includes(db.root)?db.root:nodes[0]).block;
+  origin.axis=0;origin.span=2;
+  const branch=[origin];
+  for(const block of branch){
+   const count=block.members.length;
+   block.members.forEach((p,i)=>{
+    const side=block.axis+block.span*((2*i+1)/count-1);
+    for(const id of parentsOf.get(p.id)||[]){
+     const parent=locations.get(id).block;
+     if(parent.axis!==undefined)continue;
+     parent.axis=side;parent.span=block.span/count;branch.push(parent)
+    }
+   })
+  }
+  for(const block of branch)for(const p of block.members){
+   for(const id of edgesOf.get(p.id)||[]){
+    const next=locations.get(id).block;
+    if(next.axis!==undefined)continue;
+    next.axis=block.axis;
+    next.span=block.span;
+    branch.push(next)
+   }
+  }
+  for(const row of levels){
+   row.sort((a,b)=>a.axis-b.axis||a.x-b.x);
+   pack(row,()=>0)
+  }
+  for(let i=0;i<36;i++)for(const row of i%2?levels:reverse){
+   for(const [j,b] of row.entries()){
+    const targets=b.links.map(fn=>fn());
+    const before=row[j-1],after=row[j+1];
+    let load=targets.length,total=targets.reduce((s,x)=>s+x,0);
+    if(before){total+=0.12*(before.x+before.half+gap+b.half);load+=0.12}
+    if(after){total+=0.12*(after.x-after.half-gap-b.half);load+=0.12}
+    b.goal=load?total/load:b.x
+   }
+   pack(row,b=>b.goal)
+  }
+  const min=Math.min(...nodes.map(pos)),max=Math.max(...nodes.map(pos));
+  for(const id of nodes){
+   const person=people.get(id);
+   person.x=Math.round(left+pos(id)-min);person.y=rank.get(id)*224
+  }
+  left+=max-min+W+156
+ }
+ if(root){
+  const dx=anchor[0]-root.x,dy=anchor[1]-root.y;
+  for(const p of db.people){p.x+=dx;p.y+=dy}
+ }
 }
 canvas.onwheel=e=>{e.preventDefault();zoom(z*Math.exp(-e.deltaY*.0016),...point(e))};
 canvas.onpointerdown=e=>{
@@ -696,11 +963,11 @@ function reviewCard(p){
 }
 function profile(id){
  let p=get(id);if(!shown(p))showMode='all';let links=related(p).filter(({q})=>shown(q));
- openPanel(id,p.possible?'Возможный родственник':'Карточка', '<div class="row">'+avatar(p,p.possible?'big guess':'big')+'<div><h2>'+esc(full(p))+'</h2><div class="muted">'+esc(kinLabel(p))+'</div></div></div><button id="watch" class="outline">'+icon('people')+'Смотреть от этого лица</button><div class="actions"><button id="edit" class="outline">'+icon('edit')+'Изменить</button><button id="rel" class="primary">'+icon('plus')+'Родственник</button></div>'+
- reviewCard(p)+suggestedLinks(p)+[['Подпись из семейной записи',p.role],['Девичья фамилия',p.maiden],['Фамилия после замужества',p.married],['Рождение',p.born],['Место рождения',p.birthPlace],['Смерть',p.died],['Места проживания',(p.residences||[]).filter(Boolean).join('\n')],['Место без уточнения',p.place],['Работа',p.work],['Заметки',p.possible?'':p.note]].map(([k,v])=>v?'<div class="cap">'+k+'</div><p>'+esc(v)+'</p>':'').join('')+
+ openPanel(id,p.possible?'Возможный родственник':'Карточка', '<div class="row">'+avatar(p,p.possible?'big guess':'big')+'<div><h2>'+esc(labelFull(p))+'</h2><div class="muted">'+esc(kinLabel(p))+'</div></div></div><button id="watch" class="outline">'+icon('people')+'Смотреть от этого лица</button><div class="actions"><button id="edit" class="outline">'+icon('edit')+'Изменить</button><button id="rel" class="primary">'+icon('plus')+'Родственник</button></div>'+
+ reviewCard(p)+suggestedLinks(p)+[['Подпись из семейной записи',p.role],['Девичья фамилия',maidenOf(p)],['Фамилия после замужества',p.sex==='F'?p.married:''],['Дата рождения',p.born],['Место рождения',p.birthPlace],['Дата смерти',p.died],['Места проживания',(p.residences||[]).filter(Boolean).join('\n')],['Место без уточнения',p.place],['Работа',p.work],['Заметки',p.possible?'':p.note]].map(([k,v])=>v?'<div class="cap">'+k+'</div><p>'+esc(v)+'</p>':'').join('')+
  (research.sections[p.id]?'<p class="note"><a href="'+reportUrl+'#'+research.sections[p.id]+'" target="_blank" rel="noopener">Материалы исследования ↗</a></p>':'')+
 
- '<div class="cap">Семейные связи</div>'+(links.map(({q,r,e})=>'<div class="row familyLink"><button class="person" data-go="'+q.id+'">'+avatar(q)+'<span><b>'+esc(short(q))+'</b><small>'+esc(r)+(p.possible||q.possible||e?.tentative?' · версия':'')+'</small></span></button>'+((e?.kind==='sib'||(!e&&shared(p.id,q.id).length))?'<button class="icon" title="Настройки связи" aria-label="Степень родства с '+esc(full(q))+'" data-degree="'+q.id+'">'+icon('edit')+'</button>':'')+(e?'<button class="icon danger" title="Убрать связь" data-cut="'+db.edges.indexOf(e)+'">'+icon('close')+'</button>':'')+'</div>').join('')||'<p class="muted">Пока нет связей.</p>')+
+ '<div class="cap">Семейные связи</div>'+(links.map(({q,r,e})=>'<div class="row familyLink"><button class="person" data-go="'+q.id+'">'+avatar(q)+'<span><b>'+esc(labelShort(q))+'</b><small>'+esc(r)+(p.possible||q.possible||e?.tentative?' · версия':'')+'</small></span></button>'+((e?.kind==='sib'||(!e&&shared(p.id,q.id).length))?'<button class="icon" title="Настройки связи" aria-label="Степень родства с '+esc(full(q))+'" data-degree="'+q.id+'">'+icon('edit')+'</button>':'')+(e?'<button class="icon danger" title="Убрать связь" data-cut="'+db.edges.indexOf(e)+'">'+icon('close')+'</button>':'')+'</div>').join('')||'<p class="muted">Пока нет связей.</p>')+
  '<button id="link" class="outline" style="margin-top:12px">'+icon('link')+'Связать с карточкой</button><br><br><button class="danger" id="del">Удалить карточку</button>','profile');
  bindResearch(p);$('#watch').onclick=()=>chooseFocus(id);$('#watch').disabled=focusPerson()?.id===id;
  if(p.possible){
@@ -719,15 +986,15 @@ function choose(id,existing=false){
  panel.querySelectorAll('[data-rel]').forEach(b=>b.onclick=()=>form(null,id,b.dataset.rel,existing));$('#switch').onclick=()=>choose(id,!existing);$('#return').onclick=()=>profile(id)
 }
 function field(name,title,v='',hint=''){return '<label class="field">'+title+'<input autocomplete="off" maxlength="160" name="'+name+'" value="'+esc(v)+'" placeholder="'+esc(hint)+'"></label>'}
-function options(people){return people.map(t=>'<option value="'+t.id+'">'+esc(full(t)+(t.born?' · '+t.born:''))+'</option>').join('')}
+function options(people){return people.map(t=>'<option value="'+t.id+'">'+esc(labelFull(t)+(t.born?' · '+t.born:''))+'</option>').join('')}
 function form(edit=null,base=null,r='',existing=false){
  let a=get(base),p=edit?get(edit):{first:'',last:'',mid:'',sex:sex(r||'son'),born:'',died:'',place:'',role:'',note:''};
  let fields=existing?'<label class="field">Выберите из дерева · '+types[r].toLowerCase()+'<select name="who" required><option value="">Выберите человека</option>'+options(db.people.filter(t=>shown(t)&&t!==a&&t.sex===sex(r)&&!direct(t.id,base)))+'</select></label>':
  field('first','Имя',p.first)+field('mid','Отчество',p.mid)+field('last','Фамилия на карточке',p.last,'Основная фамилия')+
- field('maiden','Девичья фамилия',p.maiden)+field('married','Фамилия после замужества',p.married)+
- '<div class="muted">Если основная фамилия не задана, на карточке появится фамилия после замужества или девичья.</div>'+
- '<label class="field">Пол<select name="sex" '+(r?'disabled':'')+'><option value="M">Мужской</option><option value="F" '+(p.sex==='F'?'selected':'')+'>Женский</option></select></label>'+
- '<div class="pair">'+field('born','Рождение',p.born,'Дата или год')+field('died','Смерть',p.died,'Дата или год')+'</div>'+'<h3 class="blockTitle">Места</h3>'+locationFields(p)+'<h3 class="blockTitle">Сведения</h3>'+field('work','Работа',p.work,'Организация и должность')+field('role','Родство в профиле',p.role,'Например, дед по отцу')+
+ '<label class="field">Пол<select name="sex" id="personSex" '+(r?'disabled':'')+'><option value="M">Мужской</option><option value="F" '+(p.sex==='F'?'selected':'')+'>Женский</option></select></label>'+
+ '<fieldset id="nameHistory" '+(p.sex==='F'?'':'hidden disabled')+'>'+field('maiden','Девичья фамилия',p.maiden)+field('married','Фамилия после замужества',p.married)+
+ '<div class="muted">Девичья фамилия появится в скобках. Если основная фамилия не задана или совпадает с девичьей, рядом покажем фамилию после замужества.</div></fieldset>'+
+ '<div class="pair">'+field('born','Дата рождения',p.born,'Дата или год')+field('died','Дата смерти',p.died,'Дата или год')+'</div>'+'<h3 class="blockTitle">Места</h3>'+locationFields(p)+'<h3 class="blockTitle">Сведения</h3>'+field('work','Работа',p.work,'Организация и должность')+field('role','Родство в профиле',p.role,'Например, дед по отцу')+
  '<label class="field">Заметки и источники<textarea name="note" maxlength="10000">'+esc(p.note)+'</textarea></label>';
  let more='';
  if(!existing&&(!edit||edit!==db.root))fields+='<label class="check"><input type="checkbox" name="possible" '+((p.possible||(!edit&&a?.possible))?'checked':'')+'>Серая карточка · родство требует проверки</label>';
@@ -739,7 +1006,13 @@ function form(edit=null,base=null,r='',existing=false){
  if(isChild(r))more='<label class="field">Второй родитель<select name="other"><option value="">Не указан</option>'+options(db.people.filter(t=>shown(t)&&t!==a&&!parents(base).includes(t.id)&&!children(base).includes(t.id)))+'</select></label>';
  if(isParent(r)){let sib=related(a).filter(t=>t.r==='Брат'||t.r==='Сестра');if(sib.length)more='<h3>Также родитель для</h3>'+sib.map(({q})=>'<label class="check"><input type="checkbox" name="also" value="'+q.id+'">'+esc(full(q))+'</label>').join('')}
  openPanel(base||edit,edit?'Изменить данные':existing?'Новая связь':'Новая карточка','<form id="personform">'+(a?'<p class="note"><b>'+types[r]+'</b> для «'+esc(full(a))+'»</p>':'')+more+fields+'<div class="actions"><button class="primary" type="submit">'+(existing?'Связать':'Сохранить')+'</button><button type="button" class="outline" id="cancel">Отмена</button></div></form>','form');
- if(!existing)bindPlaces();
+ if(!existing){
+  bindPlaces();
+  $('#personSex').onchange=()=>{
+   const history=$('#nameHistory');
+   history.hidden=history.disabled=$('#personSex').value!=='F'
+  }
+ }
  if(isSibling(r))bindDegree();
  $('#cancel').onclick=()=>a?choose(base,existing):edit?profile(edit):closePanel();
  $('#personform').onsubmit=e=>{
@@ -749,8 +1022,9 @@ function form(edit=null,base=null,r='',existing=false){
  if(!existing){
  let values={};for(let k of ['first','mid','last','maiden','married','work','birthPlace','place','born','died','note','role'])values[k]=String(f.get(k)||'').trim();
  values.residences=f.getAll('residence').map(v=>String(v).trim()).filter(Boolean);
- if(!full(values))throw Error('Введите имя или фамилию');
  values.possible=f.has('possible');values.sex=r?sex(r):f.get('sex');
+ if(values.sex!=='F'){delete values.maiden;delete values.married}
+ if(!full(values))throw Error('Введите имя или фамилию');
  if(edit)Object.assign(q,values);
  else{let x=(canvas.clientWidth/2-panX)/z-W/2,y=(canvas.clientHeight/2-panY)/z-H/2;
  if(a){x=a.x+(isParent(r)?(sex(r)==='M'?-130:130):isChild(r)?0:260);y=a.y+(isParent(r)?-202:isChild(r)?202:0)}
@@ -807,7 +1081,7 @@ function gedcom(){
  for(let p of people){
   const name=last=>[p.first,p.mid,last?'/'+last.replaceAll('/','')+'/':''].filter(Boolean).join(' ');
   s.push('0 '+ids.get(p.id)+' INDI','1 NAME '+safeGed(name(surname(p))));
-  for(let [last,type] of [[p.maiden,'birth'],[p.married,'married']]){
+  if(p.sex==='F')for(let [last,type] of [[p.maiden,'birth'],[p.married,'married']]){
    if(last)s.push('1 NAME '+safeGed(name(last)),'2 TYPE '+type)
   }
   s.push('1 SEX '+p.sex);
@@ -829,7 +1103,7 @@ function gedcom(){
  for(let f of families){s.push('0 '+f.id+' FAM');let tags=new Set();for(let i of f.ps){let t=get(i).sex==='F'?'WIFE':'HUSB';if(tags.has(t))t=t==='WIFE'?'HUSB':'WIFE';tags.add(t);s.push('1 '+t+' '+ids.get(i))}if(f.pair)s.push('1 MARR Y');for(let i of f.cs)s.push('1 CHIL '+ids.get(i))}
  s.push('0 TRLR');return s.join('\r\n')+'\r\n'
 }
-function help(){openPanel(null,'Как пользоваться','<p><b>На телефоне.</b> Одним пальцем сдвигайте древо, двумя меняйте масштаб. Кнопка с прицелом вернёт к выбранному человеку. «Двигать» позволяет перетаскивать карточки, «Связи» — менять изгибы линий. Нажмите «Готово», чтобы вернуться к просмотру.</p><p><b>Данные человека.</b> В «Изменить» укажите фамилии, место рождения, места проживания и работу. Поиск учитывает каждое из этих полей.</p><p><b>Братья и сёстры.</b> При добавлении выберите степень родства. Чтобы изменить её позже, нажмите карандаш в разделе «Семейные связи» или выберите линию и нажмите «Родство». Двоюродным и более дальним родственникам общие родители не добавляются.</p><p><b>От чьего лица.</b> Выберите имя вверху или откройте профиль и нажмите «Смотреть от этого лица». Боковой список и верхняя строка профиля покажут родство с выбранным человеком по связям дерева. Блок «Семейные связи» относится к открытой карточке. Выбор сохраняется и не меняет позиции людей.</p><p><b>Пунктир и знак вопроса.</b> В разделе «Версии» доступны предположения о связях, фамилиях и отчествах. Нажмите на карточку, чтобы посмотреть основания, принять или отклонить каждую версию отдельно. Неподтверждённые имена и связи не попадают в GEDCOM.</p><p><b>Серые карточки.</b> В разделе «Версии» перечислены предположения. Для сравнения дерево остаётся целиком на экране. Нажмите на серую карточку, чтобы проверить основание, подтвердить родство или отклонить версию. Фильтр «Семья» скрывает предположения. Их сохраняют HTML и JSON. GEDCOM включает только обычные карточки. В форме редактирования можно изменить статус.</p><p><b>Движение.</b> Перетащите карточку или сдвиньте фон. Колесо мыши и два пальца меняют масштаб. Кнопка с четырьмя углами показывает всё дерево.</p><p><b>Связи.</b> Потяните любую линию в сторону, чтобы задать изгиб. Перетащите другой участок для следующего изгиба. Нажмите «Связи», чтобы увидеть точки перемещения. Выбранную точку можно убрать, а форму линии — сбросить. «Готово» скрывает точки. Родство при этом сохраняется. «Выровнять» сбрасывает ручные изгибы и позиции. Ctrl+Z отменяет это действие.</p><p><b>Родственники.</b> Нажмите плюс под именем. У брата или сестры отметьте общих родителей. Если родитель неизвестен, останется пунктирная связь. Для уже созданных людей выберите «Связать с карточкой».</p><p>Зелёные линии идут от родителей к детям. Охристый пунктир соединяет братьев и сестёр без указанных общих родителей, розовый — супругов. Родство указано в профиле.</p><p><b>Исправления.</b> Нажмите на карточку, затем «Изменить». Крестик рядом с родственником убирает связь. Отмена действия — Ctrl+Z.</p><p class="note"><b>Сохранение.</b> Браузер держит изменения у себя. Чтобы обновить файл на диске, используйте «Файл» → «Сохранить копию HTML». Если доступна команда «Сохранить JSON как…», выберите файл, а после следующих правок нажмите «Сохранить в тот же JSON». JSON сохраняет все данные и позиции для следующего этапа исследования. Отправьте его в чат или положите рядом с исходным файлом. GEDCOM предназначен для других программ и не хранит координаты. Отдельные связи братьев и сестёр без родителей передаются в заметках.</p><p>Правки сохраняются только в этом браузере. Для переноса на другое устройство экспортируйте JSON. Скачанные файлы содержат открытые данные.</p>','help')}
+function help(){openPanel(null,'Как пользоваться','<p><b>На телефоне.</b> Одним пальцем сдвигайте древо, двумя меняйте масштаб. Кнопка с прицелом вернёт к выбранному человеку. «Двигать» позволяет перетаскивать карточки, «Связи» — менять изгибы линий. Нажмите «Готово», чтобы вернуться к просмотру.</p><p><b>Данные человека.</b> В «Изменить» укажите фамилии, место рождения, места проживания и работу. Поиск учитывает каждое из этих полей.</p><p><b>Братья и сёстры.</b> При добавлении выберите степень родства. Чтобы изменить её позже, нажмите карандаш в разделе «Семейные связи» или выберите линию и нажмите «Родство». Двоюродным и более дальним родственникам общие родители не добавляются.</p><p><b>От чьего лица.</b> Выберите имя вверху или откройте профиль и нажмите «Смотреть от этого лица». Под именем на каждой карточке, в списке и профиле появится родство с выбранным человеком. У женщин девичья фамилия указана в скобках. Блок «Семейные связи» относится к открытой карточке. Выбор сохраняется и не меняет позиции людей.</p><p><b>Пунктир и знак вопроса.</b> В разделе «Версии» доступны предположения о связях, фамилиях и отчествах. Нажмите на карточку, чтобы посмотреть основания, принять или отклонить каждую версию отдельно. Неподтверждённые имена и связи не попадают в GEDCOM.</p><p><b>Серые карточки.</b> В разделе «Версии» перечислены предположения. Для сравнения дерево остаётся целиком на экране. Нажмите на серую карточку, чтобы проверить основание, подтвердить родство или отклонить версию. Фильтр «Семья» скрывает предположения. Их сохраняют HTML и JSON. GEDCOM включает только обычные карточки. В форме редактирования можно изменить статус.</p><p><b>Движение.</b> Перетащите карточку или сдвиньте фон. Колесо мыши и два пальца меняют масштаб. Кнопка с четырьмя углами показывает всё дерево.</p><p><b>Связи.</b> Потяните любую линию в сторону, чтобы задать изгиб. Перетащите другой участок для следующего изгиба. Нажмите «Связи», чтобы увидеть точки перемещения. Выбранную точку можно убрать, а форму линии — сбросить. «Готово» скрывает точки. Родство при этом сохраняется. «Выровнять» размещает родителей над детьми, объединяет ветви и сбрасывает ручные изгибы. Ctrl+Z отменяет это действие.</p><p><b>Родственники.</b> Нажмите плюс под именем. У брата или сестры отметьте общих родителей. Если родитель неизвестен, останется пунктирная связь. Для уже созданных людей выберите «Связать с карточкой».</p><p>Зелёные линии идут от родителей к детям. Охристый пунктир соединяет братьев и сестёр без указанных общих родителей, розовый — супругов. Родство указано в профиле.</p><p><b>Исправления.</b> Нажмите на карточку, затем «Изменить». Крестик рядом с родственником убирает связь. Отмена действия — Ctrl+Z.</p><p class="note"><b>Сохранение.</b> Браузер держит изменения у себя. Чтобы обновить файл на диске, используйте «Файл» → «Сохранить копию HTML». Если доступна команда «Сохранить JSON как…», выберите файл, а после следующих правок нажмите «Сохранить в тот же JSON». JSON сохраняет все данные и позиции для следующего этапа исследования. Отправьте его в чат или положите рядом с исходным файлом. GEDCOM предназначен для других программ и не хранит координаты. Отдельные связи братьев и сестёр без родителей передаются в заметках.</p><p>Правки сохраняются только в этом браузере. Для переноса на другое устройство экспортируйте JSON. Скачанные файлы содержат открытые данные.</p>','help')}
 $('#files').onclick=()=>menu.hidden=!menu.hidden;
 document.addEventListener('click',e=>{if(!e.target.closest('#files'))menu.hidden=true});
 $('#html').onclick=saveCopy;$('#json').onclick=()=>download('Моя семья.json',JSON.stringify(db,null,2),'application/json');
@@ -840,7 +1114,7 @@ $('#toggle').onclick=()=>{closePanel();$('aside').classList.toggle('open')};$('#
 $('#new').onclick=()=>form();
 $('#undo').onclick=()=>step(back,forward);$('#redo').onclick=()=>step(forward,back);$('#fit').onclick=()=>{closePanel();fit()};
 $('#minus').onclick=()=>zoom(z/1.2);$('#plus').onclick=()=>zoom(z*1.2);$('#pct').onclick=()=>zoom(1);
-$('#tidy').onclick=()=>{change(arrange);closePanel();fit();msg('Карточки выровнены. Чтобы вернуть позиции, нажмите Ctrl+Z.')};
+$('#tidy').onclick=()=>{change(arrange);closePanel();fit();msg('Древо выровнено по семьям. Кнопка отмены вернёт прежние позиции.')};
 $('#tips').onclick=$('#help').onclick=help;
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){deselectEdge();menu.hidden=true;closePanel();$('aside').classList.remove('open')}
  if((e.ctrlKey||e.metaKey)&&e.code==='KeyS'){e.preventDefault();saveCopy()}
