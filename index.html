@@ -795,7 +795,7 @@ function fit(){let a=db.people.filter(shown);if(!a.length){panX=panY=0;z=1;move(
  let cw=canvas.clientWidth,ch=canvas.clientHeight;z=Math.max(.08,Math.min(1.13,(cw-(cw<600?30:64))/w,(ch-156)/h));panX=(cw-w*z)/2-l*z;panY=(ch-h*z)/2-t*z;move()
 }
 function place(x,y,except){for(let i=0;i<8000;i++){let xx=x+Math.ceil(i/2)*(i%2?1:-1)*260;if(!db.people.some(p=>p.id!==except&&Math.abs(xx-p.x)<W+18&&Math.abs(y-p.y)<H+34))return {x:Math.round(xx),y:Math.round(y)}}return{x,y}}
-function arrange(){
+function arrange(layout="family"){
  // One rank per generation. Partners, siblings and co-parents share a rank
  // unless that would contradict the parent graph.
  const people=new Map(db.people.map(p=>[p.id,p]));
@@ -858,7 +858,7 @@ function arrange(){
   families.push(nodes)
  }
  families.sort((a,b)=>Number(b.includes(db.root))-Number(a.includes(db.root))||b.length-a.length);
- const step=W+32,gap=W+50,mean=arr=>arr.reduce((s,n)=>s+n,0)/arr.length;
+ const step=W+(layout==='compact'?12:32),gap=W+(layout==='compact'?18:50),mean=arr=>arr.reduce((s,n)=>s+n,0)/arr.length;
  const root=people.get(db.root)||db.people[0],anchor=root&&[root.x,root.y];
  let left=0;
  for(const nodes of families){
@@ -953,9 +953,19 @@ function arrange(){
   const min=Math.min(...nodes.map(pos)),max=Math.max(...nodes.map(pos));
   for(const id of nodes){
    const person=people.get(id);
-   person.x=Math.round(left+pos(id)-min);person.y=rank.get(id)*224
+   person.x=Math.round(left+pos(id)-min);person.y=rank.get(id)*(layout==='compact'?154:224)
   }
   left+=max-min+W+156
+ }
+ if(layout==='horizontal'&&root){
+  const ox=root.x,oy=root.y;
+  for(const p of db.people){
+   const x=p.x,y=p.y;
+   p.x=ox+(y-oy)*1.5;
+   p.y=oy+(x-ox)*0.65
+  }
+  // Separate cards that share a column.
+  for(const p of db.people)p.y=Math.round(p.y);
  }
  if(root){
   const dx=anchor[0]-root.x,dy=anchor[1]-root.y;
@@ -1111,7 +1121,7 @@ $('#saveFile').onclick=async()=>{
 function download(name,text,type){let blob=new Blob([text],{type}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),30000)}
 function saveCopy(asText=false){
  let doc=document.documentElement.cloneNode(true);
- doc.querySelectorAll('#fanView,#fanToggle,#exportDialog').forEach(n=>n.remove());
+ doc.querySelectorAll('#fanView,#fanToggle,#exportDialog,#layoutDialog').forEach(n=>n.remove());
  doc.querySelector('script[src="local.js"],script[src="unlock.js"]')?.remove();
  doc.querySelector('.sidefoot a').href='about:blank';
  for(let id of ['panel','list','cards','wires','status','toast'])doc.querySelector('#'+id).replaceChildren();
@@ -1167,7 +1177,17 @@ $('#toggle').onclick=()=>{closePanel();$('aside').classList.toggle('open')};$('#
 $('#new').onclick=()=>form();
 $('#undo').onclick=()=>step(back,forward);$('#redo').onclick=()=>step(forward,back);$('#fit').onclick=()=>{closePanel();fit()};
 $('#minus').onclick=()=>zoom(z/1.2);$('#plus').onclick=()=>zoom(z*1.2);$('#pct').onclick=()=>zoom(1);
-$('#tidy').onclick=()=>{change(arrange);closePanel();fit();msg('Древо выровнено по семьям. Кнопка отмены вернёт прежние позиции.')};
+const layoutDialog=document.createElement('dialog');
+layoutDialog.id='layoutDialog';
+layoutDialog.style.cssText='border:1px solid #ccd8ce;border-radius:20px;padding:22px;width:min(380px,92vw);color:#294536;background:#fffdf7';
+layoutDialog.innerHTML='<h2>Выравнивание дерева</h2><p>Выберите расположение карточек.</p><div style="display:grid;gap:9px"><button data-layout="family">По семьям и поколениям</button><button data-layout="compact">Компактно по семьям</button><button data-layout="horizontal">Горизонтально по поколениям</button><button id="layoutCancel">Отмена</button></div>';
+document.body.appendChild(layoutDialog);
+$('#tidy').onclick=()=>layoutDialog.showModal();
+$('#layoutCancel').onclick=()=>layoutDialog.close();
+layoutDialog.onclick=e=>{
+ const b=e.target.closest('[data-layout]');if(!b)return;
+ change(()=>arrange(b.dataset.layout));layoutDialog.close();closePanel();fit();msg('Дерево выровнено. Прежние позиции доступны через отмену.')
+};
 $('#tips').onclick=$('#help').onclick=help;
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){deselectEdge();menu.hidden=true;closePanel();$('aside').classList.remove('open')}
  if((e.ctrlKey||e.metaKey)&&e.code==='KeyS'){e.preventDefault();saveCopy()}
