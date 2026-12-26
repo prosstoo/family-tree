@@ -197,6 +197,16 @@ body:has(#locked)>:not(#locked){visibility:hidden}
 #fanToggle{position:absolute;top:12px;right:14px;z-index:4}
 @media(max-width:600px){#fanBar{padding:8px;font-size:13px}#fanToggle{top:8px;right:8px}}
 
+
+#exportDialog{border:1px solid #d5dfd4;border-radius:20px;padding:22px;width:min(420px,calc(100vw - 32px));color:#263b32;background:#fffdf7;box-shadow:0 12px 50px #19372930}
+#exportDialog::backdrop{background:#1e302d66}
+#exportDialog h2{margin:0 0 8px}#exportDialog p{font-size:13px;color:#52675b;line-height:1.45}
+#exportDialog label{display:block;margin:14px 0;font-size:14px;font-weight:600}
+#exportDialog input,#exportDialog select{display:block;width:100%;margin-top:5px;padding:10px;border:1px solid #cbd4c8;border-radius:10px;background:white;color:#263b32;font:inherit}
+#exportDialog footer{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}
+#exportDialog button{padding:10px 14px;border:1px solid #cbd4c8;border-radius:12px;background:#fff;color:#294536;font:inherit;cursor:pointer}
+#exportDialog button.primary{background:#195746;color:white}
+
 </style></head><body>
 <div id="locked" role="status"><section><svg viewBox="0 0 48 48" stroke="currentColor" fill="none" stroke-width="2.5"><rect x="14" y="6" width="20" height="14" rx="4"/><path d="M24 20v7M11 33v-6h26v6"/><rect x="4" y="33" width="14" height="10" rx="3"/><rect x="30" y="33" width="14" height="10" rx="3"/></svg><h2>Семейное древо</h2><p id="notice">Для семейного древа откройте полную ссылку со знаком #. Также можно выбрать файл JSON или создать новое дерево.</p>
 <div style="display:grid;gap:12px;margin-top:22px"><button class="primary" id="openLocal">Открыть файл JSON</button><button class="outline" id="resumeLocal" hidden>Продолжить работу</button><button class="outline" id="newLocal">Начать новое древо</button></div><input id="chooseLocal" hidden type="file" accept=".json,application/json"></section></div>
@@ -206,7 +216,7 @@ body:has(#locked)>:not(#locked){visibility:hidden}
 <button id="files" class="outline" aria-label="Файл"><i data-i="file"></i><span class="wide">Файл</span><i data-i="down"></i></button>
 <button id="new" class="primary" aria-label="Добавить"><i data-i="plus"></i>Добавить</button>
 </header>
-<div id="menu" hidden><button id="html"><i data-i="save"></i>Сохранить копию HTML</button><button id="saveFile"><i data-i="save"></i>Сохранить JSON как…</button><button id="json"><i data-i="download"></i>Экспорт JSON</button><button id="import"><i data-i="file"></i>Открыть JSON</button><hr><button id="ged"><i data-i="tree"></i>GEDCOM · только семья</button><button id="help"><i data-i="help"></i>Как пользоваться</button></div>
+<div id="menu" hidden><button id="exportOpen"><i data-i="download"></i>Экспорт и сохранение…</button><hr><button id="html"><i data-i="save"></i>Сохранить копию HTML</button><button id="saveFile"><i data-i="save"></i>Сохранить JSON как…</button><button id="json"><i data-i="download"></i>Экспорт JSON</button><button id="import"><i data-i="file"></i>Открыть JSON</button><hr><button id="ged"><i data-i="tree"></i>GEDCOM · только семья</button><button id="help"><i data-i="help"></i>Как пользоваться</button></div>
 <input type="file" id="load" accept=".json,application/json" hidden>
 <div id="shell"><aside><div class="sideHead"><div class="row"><h2>Люди</h2><span id="count" class="badge"></span><div class="spacer"></div><button id="hide" class="icon mobile" data-i="close"></button></div><div class="search"><i data-i="search"></i><input id="query" type="search" placeholder="Имя, место, работа" aria-label="Поиск по имени, фамилии, месту и работе"></div><div id="filters"><button data-view="all">Все</button><button data-view="family">Семья</button><button data-view="guess">Версии</button></div><div id="legend">Серые карточки требуют проверки</div></div><div id="list"></div>
 <div class="sidefoot"><a class="btn" href="about:blank" target="_blank" rel="noopener"><i data-i="book"></i>Материалы поиска<i data-i="out"></i></a></div></aside>
@@ -1071,16 +1081,18 @@ $('#saveFile').onclick=async()=>{
  }catch(e){if(e.name!=='AbortError')msg('Выберите «Файл» → «Экспорт JSON» для скачивания копии.')}
 };
 function download(name,text,type){let blob=new Blob([text],{type}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),30000)}
-function saveCopy(){
+function saveCopy(asText=false){
  let doc=document.documentElement.cloneNode(true);
- doc.querySelectorAll('#fanView,#fanToggle').forEach(n=>n.remove());
+ doc.querySelectorAll('#fanView,#fanToggle,#exportDialog').forEach(n=>n.remove());
  doc.querySelector('script[src="local.js"],script[src="unlock.js"]')?.remove();
  doc.querySelector('.sidefoot a').href='about:blank';
  for(let id of ['panel','list','cards','wires','status','toast'])doc.querySelector('#'+id).replaceChildren();
  for(let id of ['panel','toast','menu'])doc.querySelector('#'+id).hidden=true;
  doc.querySelector('aside').classList.remove('open');doc.querySelector('#saveFile').textContent='Сохранить JSON как…';
  doc.querySelector('#data').textContent=JSON.stringify({...db,key:uid()}).replaceAll('<','\\u003c');
- download('Семейное древо — копия.html','<!doctype html>\n'+doc.outerHTML,'text/html;charset=utf-8')
+ const html='<!doctype html>\n'+doc.outerHTML;
+ if(asText===true)return html;
+ download('Семейное древо — копия.html',html,'text/html;charset=utf-8')
 }
 function gedcom(){
  const people=regular(),edges=db.edges.filter(e=>!uncertain(e));
@@ -1198,6 +1210,39 @@ $('#fanBack').onclick=()=>setFan(false);
 $('#fanReset').onclick=()=>{fanBranch=null;fanSelected=null;fanDraw()};
 $('#fanDepth').onchange=e=>{fanDepth=Number(e.target.value);fanDraw()};
 $('#fanVersions').onchange=e=>{fanVersions=e.target.checked;fanDraw()};
+
+
+const exportDialog=document.createElement('dialog');exportDialog.id='exportDialog';
+exportDialog.innerHTML='<h2>Экспорт дерева</h2><p>Выберите формат и имя файла.</p><label>Формат<select id="exportFormat"><option value="json">JSON — резервная копия и импорт</option><option value="html">HTML — самостоятельное дерево</option><option value="ged">GEDCOM — для генеалогических программ</option></select></label><label>Имя файла<input id="exportName" maxlength="160"></label><p id="exportHint"></p><footer><button id="exportCancel">Отмена</button><button class="primary" id="exportSave">Сохранить…</button></footer>';
+document.body.appendChild(exportDialog);
+const exportTypes={
+ json:{name:'Моя семья',mime:'application/json',ext:'.json',desc:'Данные дерева, связи и позиции карточек.'},
+ html:{name:'Семейное древо — копия',mime:'text/html',ext:'.html',desc:'Самостоятельная копия сайта с текущим деревом.'},
+ ged:{name:'Моя семья',mime:'text/plain',ext:'.ged',desc:'Передаёт семейные связи в другие программы. Позиции карточек не сохраняются.'}
+};
+const canPickExport=typeof window.showSaveFilePicker==='function'&&window.isSecureContext;
+function exportFormatChanged(){
+ const t=exportTypes[$('#exportFormat').value];
+ $('#exportName').value=t.name+t.ext;
+ $('#exportHint').textContent=t.desc+' '+(canPickExport?'При сохранении можно выбрать папку.':'Браузер скачает файл в папку загрузок или предложит выбрать её по своим настройкам.');
+ $('#exportSave').textContent=canPickExport?'Выбрать место…':'Скачать';
+}
+$('#exportOpen').onclick=()=>{menu.hidden=true;exportFormatChanged();exportDialog.showModal()};
+$('#exportFormat').onchange=exportFormatChanged;
+$('#exportCancel').onclick=()=>exportDialog.close();
+$('#exportSave').onclick=async()=>{
+ const fmt=$('#exportFormat').value,t=exportTypes[fmt];
+ let name=$('#exportName').value.trim().replace(/[\\/:*?"<>|]/g,'_')||t.name+t.ext;
+ if(!name.toLowerCase().endsWith(t.ext))name+=t.ext;
+ try{
+  let handle=null;
+  if(canPickExport)handle=await window.showSaveFilePicker({suggestedName:name,types:[{description:t.ext.slice(1).toUpperCase(),accept:{[t.mime]:[t.ext]}}]});
+  const content=fmt==='json'?JSON.stringify(db,null,2):fmt==='html'?saveCopy(true):gedcom();
+  if(handle){const stream=await handle.createWritable();await stream.write(content);await stream.close();msg('Сохранено — '+handle.name)}
+  else{download(name,content,t.mime+';charset=utf-8');msg('Файл передан в загрузки')}
+  exportDialog.close();
+ }catch(e){if(e.name!=='AbortError'){$('#exportHint').textContent='Не удалось сохранить файл. Проверьте доступ к папке или попробуйте другой браузер.'}}
+};
 
 setGrab(false);render();persist();if(smallScreen())goHome();else fit();
 }</script>
