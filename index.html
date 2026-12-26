@@ -186,6 +186,7 @@ body:has(#locked)>:not(#locked){visibility:hidden}
 #nameHistory .field:first-child{margin-top:0}
 #nameHistory .muted{margin-bottom:10px}
 
+#panel{z-index:20}
 #fanView{position:absolute;inset:0;z-index:5;background:#f6f5ef;display:flex;flex-direction:column;color:#263b32;overflow:hidden}
 #fanView[hidden]{display:none}
 #fanBar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:12px 16px;border-bottom:1px solid #dcded3;background:#fffdf6}
@@ -1172,7 +1173,7 @@ function fanDraw(){
  if(!root){svg.innerHTML='';info.textContent='Нет карточек';return}
  const cx=500,cy=495,inner=48,step=52,R=inner+fanDepth*step;
  svg.setAttribute('viewBox','0 0 1000 520');
- let out='',lookup=new Map(),seq=0;
+ let out='',lookup=new Map(),seq=0,used=new Set([root.id]);
  function add(p,depth,a,b,branch,trail){
   if(depth>fanDepth)return;
   let candidates=db.edges.filter(e=>e.kind==='parent'&&e.b===p.id&&(fanVersions||(!e.tentative&&!get(e.a)?.possible))).map(e=>get(e.a)).filter(Boolean);
@@ -1180,6 +1181,7 @@ function fanDraw(){
   for(let i=0;i<2;i++){
    const q=candidates[i];if(!q||trail.has(q.id))continue;
    const mid=(a+b)/2,lo=i===0?a:mid,hi=i===0?mid:b;
+   used.add(q.id);
    const br=depth===1?String(i):branch;
    const id='f'+(++seq);lookup.set(id,{p:q,branch:br});
    const r0=inner+(depth-1)*step,r1=r0+step-2,ang=(lo+hi)/2;
@@ -1194,13 +1196,43 @@ function fanDraw(){
   }
  }
  add(root,1,Math.PI,2*Math.PI,'',new Set([root.id]));
+ // Include siblings, descendants, spouses and disconnected records in outer rings.
+ const branchOf=new Map([[root.id,null]]),queue=[root.id];
+ const rootParents=db.edges.filter(e=>e.kind==='parent'&&e.b===root.id).map(e=>e.a).sort((a,b)=>(get(a)?.sex==='M'?0:1)-(get(b)?.sex==='M'?0:1));
+ const neighbors=id=>db.edges.filter(e=>e.a===id||e.b===id).map(e=>e.a===id?e.b:e.a);
+ for(let i=0;i<queue.length;i++){
+  const id=queue[i];
+  for(const n of neighbors(id)){
+   if(branchOf.has(n)||!get(n))continue;
+   const branch=id===root.id?(rootParents.includes(n)?String(rootParents.indexOf(n)): 'other-'+n):branchOf.get(id);
+   branchOf.set(n,branch);queue.push(n);
+  }
+ }
+ const remaining=db.people.filter(p=>!used.has(p.id)).sort((a,b)=>String(branchOf.get(a.id)||'z').localeCompare(String(branchOf.get(b.id)||'z')));
+ let radius=R+3,offset=0;
+ while(offset<remaining.length){
+  const count=Math.min(remaining.length-offset,Math.max(4,Math.floor(Math.PI*(radius+23)/80)));
+  for(let i=0;i<count;i++){
+   const q=remaining[offset+i],br=branchOf.get(q.id)||'separate',id='f'+(++seq);
+   lookup.set(id,{p:q,branch:br});
+   const lo=Math.PI+i*Math.PI/count,hi=Math.PI+(i+1)*Math.PI/count,ang=(lo+hi)/2;
+   const [tx,ty]=fanPoint(cx,cy,radius+23,ang);
+   let rot=ang*180/Math.PI+90;if(rot>90)rot-=180;
+   const color=fanColors[(Math.max(0,Number.isFinite(Number(br))?Number(br):0) * 4 + (br==='separate'?3:1))%fanColors.length];
+   const name=labelShort(q),max=Math.max(2,Math.floor((hi-lo)*(radius+23)/7));
+   out+='<g class="sector" data-fan="'+id+'" tabindex="0" role="button" aria-label="'+esc(labelFull(q))+'" opacity="'+(fanBranch!==null&&fanBranch!==br?0.25:1)+'"><title>'+esc(labelFull(q))+'</title><path d="'+fanPath(cx,cy,radius,radius+44,lo+0.001,hi-0.001)+'" fill="'+color+'" stroke="#f6f5ef" '+(q.possible?'stroke-dasharray="4 3"':'')+'/><text x="'+tx+'" y="'+ty+'" transform="rotate('+rot+' '+tx+' '+ty+')" text-anchor="middle" dominant-baseline="middle" font-size="12" fill="#263b32" pointer-events="none">'+esc(name.length>max?name.slice(0,max-1)+'…':name)+'</text></g>';
+  }
+  offset+=count;radius+=46;
+ }
+
  out+='<g data-fan="root" class="sector" tabindex="0" role="button"><circle cx="500" cy="495" r="44" fill="#e1eadb" stroke="#718a72"/><text x="500" y="490" text-anchor="middle" font-size="12" fill="#263b32">'+esc(root.first)+'</text><text x="500" y="506" text-anchor="middle" font-size="10" fill="#263b32">'+esc(surname(root))+'</text></g>';
- svg.setAttribute('viewBox','0 0 1000 545');svg.innerHTML=out;
+ const extent=Math.max(500,radius+20);
+ svg.setAttribute('viewBox',[cx-extent,cy-extent-15,extent*2,extent+65].join(' '));svg.innerHTML=out;
  const selected=get(fanSelected)||root;
- info.innerHTML='<strong>'+esc(labelFull(selected))+'</strong><button id="fanProfile">Карточка</button><button id="fanFocus">Отсюда веер</button><span>Выберите сектор для выделения ветви</span>';
+ info.innerHTML='<strong>'+esc(labelFull(selected))+'</strong><button id="fanProfile">Карточка</button><button id="fanFocus">Отсюда веер</button><span>Нажмите сектор, чтобы открыть карточку</span>';
  $('#fanProfile').onclick=()=>{setFan(false);profile(selected.id)};
  $('#fanFocus').onclick=()=>{chooseFocus(selected.id);fanSelected=null;fanBranch=null;fanDraw()};
- function select(el){let id=el.closest('[data-fan]')?.dataset.fan;if(!id)return;let item=id==='root'?{p:root,branch:null}:lookup.get(id);if(!item)return;fanSelected=item.p.id;fanBranch=item.branch;fanDraw()}
+ function select(el){let id=el.closest('[data-fan]')?.dataset.fan;if(!id)return;let item=id==='root'?{p:root,branch:null}:lookup.get(id);if(!item)return;fanSelected=item.p.id;fanBranch=item.branch;fanDraw();profile(item.p.id)}
  svg.onclick=e=>select(e.target);
  svg.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();select(e.target)}};
 }
