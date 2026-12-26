@@ -185,6 +185,9 @@ body:has(#locked)>:not(#locked){visibility:hidden}
 #nameHistory{padding:0;margin:0;border:0;min-width:0}
 #nameHistory .field:first-child{margin-top:0}
 #nameHistory .muted{margin-bottom:10px}
+
+.card.web-source,.person.web-source{background:#dceffc;color:#244559;border-color:#86b8d5}
+.card.web-source.possible,.person.web-source.possible{border-style:dashed}
 </style></head><body>
 <div id="locked" role="status"><section><svg viewBox="0 0 48 48" stroke="currentColor" fill="none" stroke-width="2.5"><rect x="14" y="6" width="20" height="14" rx="4"/><path d="M24 20v7M11 33v-6h26v6"/><rect x="4" y="33" width="14" height="10" rx="3"/><rect x="30" y="33" width="14" height="10" rx="3"/></svg><h2>Семейное древо</h2><p id="notice">Для семейного древа откройте полную ссылку со знаком #. Также можно выбрать файл JSON или создать новое дерево.</p>
 <div style="display:grid;gap:12px;margin-top:22px"><button class="primary" id="openLocal">Открыть файл JSON</button><button class="outline" id="resumeLocal" hidden>Продолжить работу</button><button class="outline" id="newLocal">Начать новое древо</button></div><input id="chooseLocal" hidden type="file" accept=".json,application/json"></section></div>
@@ -650,7 +653,7 @@ function list(){
  $('#legend').textContent=showMode==='family'?'Версии скрыты':showMode==='guess'?'Версии родства и написания имён':'Пунктир и знак вопроса — версии';let s='',v=$('#query').value.toLowerCase().trim().replaceAll('ё','е');
  for(let g of [...groups().map(g=>g.filter(p=>!p.possible)),db.people.filter(p=>p.possible)]){let match=g.filter(p=>shown(p)&&(showMode!=='guess'||p.possible)&&(full(p)+' '+p.first+' '+p.last+' '+p.place+' '+p.role+' '+[maidenOf(p),p.sex==='F'?p.married:'',p.birthPlace,p.work,...(p.residences||[])].join(' ')).toLowerCase().replaceAll('ё','е').includes(v));if(!match.length)continue;
  let title=g[0]?.possible?'Требуют проверки':g.some(p=>p.id===db.root)?'Основная ветвь':g.length>1?'Отдельная ветвь':'Без связей';
- s+='<div class="cap">'+title+'</div>'+match.map(p=>'<button class="person '+(p.possible?'possible ':'')+(p.id===focusPerson()?.id?'self ':'')+(p.id===sel?'active':'')+'" data-id="'+p.id+'" title="'+esc(labelFull(p))+'">'+avatar(p)+'<span><b>'+esc(labelShort(p))+'</b><small>'+esc(p.possible&&showMode==='guess'?p.role||kinLabel(p):kinLabel(p))+'</small></span></button>').join('')}
+ s+='<div class="cap">'+title+'</div>'+match.map(p=>'<button class="person '+(p.sourceType==='web'?'web-source ':'')+(p.possible?'possible ':'')+(p.id===focusPerson()?.id?'self ':'')+(p.id===sel?'active':'')+'" data-id="'+p.id+'" title="'+esc(labelFull(p))+'">'+avatar(p)+'<span><b>'+esc(labelShort(p))+'</b><small>'+esc(p.possible&&showMode==='guess'?p.role||kinLabel(p):kinLabel(p))+'</small></span></button>').join('')}
  if(showMode==='guess'){
  let links=db.edges.filter(e=>e.tentative).map(e=>[e.b,short(get(e.a))+' → '+short(get(e.b))]);
  let names=db.people.filter(hintFor).map(p=>[p.id,short(p)+' · '+hintFor(p)[1]+'?']);
@@ -716,7 +719,7 @@ function cardHtml(p){
  const kin=kinLabel(p),title=esc(labelFull(p)+' · '+kin);
  const date=p.died?[p.born.slice(-4),p.died.slice(-4)].filter(Boolean).join(' – '):p.born;
  const clue=showMode!=='family'&&!p.possible&&(hintFor(p)||db.edges.some(e=>e.tentative&&(e.a===p.id||e.b===p.id)));
- return '<div class="card '+(p.possible?'possible ':'')+(focusPerson()?.id===p.id?'root ':'')+(sel===p.id?'sel':'')+'" id="card-'+p.id+'" data-id="'+p.id+'" tabindex="0" role="group" aria-label="'+title+'" style="left:'+p.x+'px;top:'+p.y+'px" title="'+title+'">'+
+ return '<div class="card '+(p.sourceType==='web'?'web-source ':'')+(p.possible?'possible ':'')+(focusPerson()?.id===p.id?'root ':'')+(sel===p.id?'sel':'')+'" id="card-'+p.id+'" data-id="'+p.id+'" tabindex="0" role="group" aria-label="'+title+'" style="left:'+p.x+'px;top:'+p.y+'px" title="'+title+'">'+
   '<div class="portrait">'+avatar(p)+'<span class="meta">'+esc(date)+'</span></div>'+
   '<div class="name">'+displayName(p)+'</div><div class="kin">'+esc(kin)+'</div>'+
   (clue?'<span class="clue" title="Откройте карточку, чтобы проверить версию">?</span>':'')+
