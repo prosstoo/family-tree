@@ -185,6 +185,18 @@ body:has(#locked)>:not(#locked){visibility:hidden}
 #nameHistory{padding:0;margin:0;border:0;min-width:0}
 #nameHistory .field:first-child{margin-top:0}
 #nameHistory .muted{margin-bottom:10px}
+
+#fanView{position:absolute;inset:0;z-index:5;background:#f6f5ef;display:flex;flex-direction:column;color:#263b32;overflow:hidden}
+#fanView[hidden]{display:none}
+#fanBar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:12px 16px;border-bottom:1px solid #dcded3;background:#fffdf6}
+#fanBar select,#fanBar button,#fanInfo button,#fanToggle{border:1px solid #cbd4c8;border-radius:20px;padding:8px 13px;background:#fffdf7;color:#294536;font:inherit;cursor:pointer}
+#fanPlot{flex:1;min-height:0;width:100%;touch-action:manipulation}
+#fanPlot .sector{cursor:pointer;outline:none}
+#fanPlot .sector:hover path,#fanPlot .sector:focus path{stroke:#334b3c;stroke-width:2.5}
+#fanInfo{padding:10px 16px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;min-height:48px}
+#fanToggle{position:absolute;top:12px;right:14px;z-index:4}
+@media(max-width:600px){#fanBar{padding:8px;font-size:13px}#fanToggle{top:8px;right:8px}}
+
 </style></head><body>
 <div id="locked" role="status"><section><svg viewBox="0 0 48 48" stroke="currentColor" fill="none" stroke-width="2.5"><rect x="14" y="6" width="20" height="14" rx="4"/><path d="M24 20v7M11 33v-6h26v6"/><rect x="4" y="33" width="14" height="10" rx="3"/><rect x="30" y="33" width="14" height="10" rx="3"/></svg><h2>Семейное древо</h2><p id="notice">Для семейного древа откройте полную ссылку со знаком #. Также можно выбрать файл JSON или создать новое дерево.</p>
 <div style="display:grid;gap:12px;margin-top:22px"><button class="primary" id="openLocal">Открыть файл JSON</button><button class="outline" id="resumeLocal" hidden>Продолжить работу</button><button class="outline" id="newLocal">Начать новое древо</button></div><input id="chooseLocal" hidden type="file" accept=".json,application/json"></section></div>
@@ -724,7 +736,7 @@ function cardHtml(p){
 }
 function render(){
  viewpoint();$('#undo').disabled=!back.length;$('#redo').disabled=!forward.length;list();wires();
- $('#cards').innerHTML=db.people.filter(shown).map(cardHtml).join('')
+ $('#cards').innerHTML=db.people.filter(shown).map(cardHtml).join('');fanDraw()
 }
 function move(){world.style.transform='translate('+panX+'px,'+panY+'px) scale('+z+')';canvas.style.backgroundPosition=panX+'px '+panY+'px';$('#pct').textContent=Math.round(z*100)+'%';if(edgeMode||activeEdge)wires()}
 function point(e){let r=canvas.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top]}
@@ -1061,6 +1073,7 @@ $('#saveFile').onclick=async()=>{
 function download(name,text,type){let blob=new Blob([text],{type}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),30000)}
 function saveCopy(){
  let doc=document.documentElement.cloneNode(true);
+ doc.querySelectorAll('#fanView,#fanToggle').forEach(n=>n.remove());
  doc.querySelector('script[src="local.js"],script[src="unlock.js"]')?.remove();
  doc.querySelector('.sidefoot a').href='about:blank';
  for(let id of ['panel','list','cards','wires','status','toast'])doc.querySelector('#'+id).replaceChildren();
@@ -1125,6 +1138,67 @@ window.addEventListener('resize',()=>{
  let w=canvas.clientWidth,h=canvas.clientHeight;
  if(w&&h){panX+=(w-cw0)/2;panY+=(h-ch0)/2;cw0=w;ch0=h;move()}
 });
+
+// Fan chart uses the current tree without changing card positions.
+let fanActive=false,fanSelected=null,fanBranch=null,fanDepth=4,fanVersions=false;
+const fanToggle=document.createElement('button');
+fanToggle.id='fanToggle';fanToggle.textContent='Веерный вид';canvas.appendChild(fanToggle);
+const fanView=document.createElement('section');fanView.id='fanView';fanView.hidden=true;
+fanView.innerHTML='<div id="fanBar"><button id="fanBack">Обычное дерево</button><label>Поколения <select id="fanDepth">'+[2,3,4,5,6,7,8].map(n=>'<option '+(n===4?'selected':'')+'>'+n+'</option>').join('')+'</select></label><label><input type="checkbox" id="fanVersions"> Версии</label><button id="fanReset">Все ветви</button></div><svg id="fanPlot" role="img" aria-label="Веер предков"></svg><div id="fanInfo"></div>';
+canvas.appendChild(fanView);
+fanView.addEventListener('pointerdown',e=>e.stopPropagation());
+fanView.addEventListener('wheel',e=>e.stopPropagation(),{passive:true});
+const fanColors=['#b8d5b4','#a9c5d9','#e1b5b4','#dbc7a8','#c7b9dc','#a8d5ce','#e4c799','#b7c9a0'];
+function fanPoint(cx,cy,r,a){return [cx+r*Math.cos(a),cy+r*Math.sin(a)]}
+function fanPath(cx,cy,r0,r1,a,b){
+ const p=fanPoint(cx,cy,r1,a),q=fanPoint(cx,cy,r1,b),u=fanPoint(cx,cy,r0,b),v=fanPoint(cx,cy,r0,a);
+ return 'M'+p+' A'+r1+','+r1+' 0 0 1 '+q+' L'+u+' A'+r0+','+r0+' 0 0 0 '+v+' Z';
+}
+function fanDraw(){
+ if(!fanActive)return;
+ const root=focusPerson(),svg=$('#fanPlot'),info=$('#fanInfo');
+ if(!root){svg.innerHTML='';info.textContent='Нет карточек';return}
+ const cx=500,cy=495,inner=48,step=52,R=inner+fanDepth*step;
+ svg.setAttribute('viewBox','0 0 1000 520');
+ let out='',lookup=new Map(),seq=0;
+ function add(p,depth,a,b,branch,trail){
+  if(depth>fanDepth)return;
+  let candidates=db.edges.filter(e=>e.kind==='parent'&&e.b===p.id&&(fanVersions||(!e.tentative&&!get(e.a)?.possible))).map(e=>get(e.a)).filter(Boolean);
+  candidates.sort((x,y)=>(x.sex==='M'?0:1)-(y.sex==='M'?0:1));
+  for(let i=0;i<2;i++){
+   const q=candidates[i];if(!q||trail.has(q.id))continue;
+   const mid=(a+b)/2,lo=i===0?a:mid,hi=i===0?mid:b;
+   const br=depth===1?String(i):branch;
+   const id='f'+(++seq);lookup.set(id,{p:q,branch:br});
+   const r0=inner+(depth-1)*step,r1=r0+step-2,ang=(lo+hi)/2;
+   const [tx,ty]=fanPoint(cx,cy,(r0+r1)/2,ang);
+   const width=(hi-lo)*(r0+r1)/2;
+   let name=labelShort(q),max=Math.floor(width/7);
+   let label=width>35?esc(name.length>max?name.slice(0,Math.max(1,max-1))+'…':name):'';
+   let rot=ang*180/Math.PI+90;if(rot>90)rot-=180;
+   const color=fanColors[(Number(br)*4+(depth>1?i:0))%fanColors.length];
+   out+='<g class="sector" data-fan="'+id+'" tabindex="0" role="button" aria-label="'+esc(labelFull(q))+'" opacity="'+(fanBranch!==null&&fanBranch!==br?0.25:1)+'"><title>'+esc(labelFull(q))+(q.possible?' · версия':'')+'</title><path d="'+fanPath(cx,cy,r0,r1,lo+0.002,hi-0.002)+'" fill="'+color+'" stroke="'+(fanSelected===q.id?'#294536':'#f6f5ef')+'" stroke-width="'+(fanSelected===q.id?3:1)+'" '+(q.possible?'stroke-dasharray="4 3"':'')+'/>'+(label?'<text x="'+tx+'" y="'+ty+'" transform="rotate('+rot+' '+tx+' '+ty+')" text-anchor="middle" dominant-baseline="middle" font-size="12" fill="#263b32" pointer-events="none">'+label+'</text>':'')+'</g>';
+   add(q,depth+1,lo,hi,br,new Set([...trail,q.id]));
+  }
+ }
+ add(root,1,Math.PI,2*Math.PI,'',new Set([root.id]));
+ out+='<g data-fan="root" class="sector" tabindex="0" role="button"><circle cx="500" cy="495" r="44" fill="#e1eadb" stroke="#718a72"/><text x="500" y="490" text-anchor="middle" font-size="12" fill="#263b32">'+esc(root.first)+'</text><text x="500" y="506" text-anchor="middle" font-size="10" fill="#263b32">'+esc(surname(root))+'</text></g>';
+ svg.setAttribute('viewBox','0 0 1000 545');svg.innerHTML=out;
+ const selected=get(fanSelected)||root;
+ info.innerHTML='<strong>'+esc(labelFull(selected))+'</strong><button id="fanProfile">Карточка</button><button id="fanFocus">Отсюда веер</button><span>Выберите сектор для выделения ветви</span>';
+ $('#fanProfile').onclick=()=>{setFan(false);profile(selected.id)};
+ $('#fanFocus').onclick=()=>{chooseFocus(selected.id);fanSelected=null;fanBranch=null;fanDraw()};
+ function select(el){let id=el.closest('[data-fan]')?.dataset.fan;if(!id)return;let item=id==='root'?{p:root,branch:null}:lookup.get(id);if(!item)return;fanSelected=item.p.id;fanBranch=item.branch;fanDraw()}
+ svg.onclick=e=>select(e.target);
+ svg.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();select(e.target)}};
+}
+function setFan(on){fanActive=on;fanView.hidden=!on;fanToggle.hidden=on;if(on){fanSelected=null;fanBranch=null;fanDraw()}}
+fanToggle.onclick=()=>setFan(true);
+$('#fanBack').onclick=()=>setFan(false);
+$('#fanReset').onclick=()=>{fanBranch=null;fanSelected=null;fanDraw()};
+$('#fanDepth').onchange=e=>{fanDepth=Number(e.target.value);fanDraw()};
+$('#fanVersions').onchange=e=>{fanVersions=e.target.checked;fanDraw()};
+
 setGrab(false);render();persist();if(smallScreen())goHome();else fit();
 }</script>
 <script>
